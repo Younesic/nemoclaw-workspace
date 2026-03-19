@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pomodoro Timer</title>
+  <style>
+    :root {
+      --bg-1: #0f1226;
+      --bg-2: #1f2a5f;
+      --glass: rgba(255, 255, 255, 0.12);
+      --text: #f5f7ff;
+      --muted: #c3caef;
+      --accent: #53e1ff;
+      --accent-2: #7cffb5;
+      --danger: #ff7a90;
+      --shadow: 0 20px 60px rgba(0, 0, 0, 0.45);
+      --progress: 0deg;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100vh;
+      font-family: "Space Grotesk", "Segoe UI", sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 20% 20%, rgba(124, 255, 181, 0.22), transparent 38%),
+        radial-gradient(circle at 80% 0%, rgba(83, 225, 255, 0.25), transparent 35%),
+        linear-gradient(140deg, var(--bg-1), var(--bg-2));
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      overflow: hidden;
+    }
+
+    body::before,
+    body::after {
+      content: "";
+      position: fixed;
+      width: 340px;
+      height: 340px;
+      border-radius: 50%;
+      filter: blur(40px);
+      z-index: -1;
+      opacity: 0.5;
+      pointer-events: none;
+      animation: drift 8s ease-in-out infinite alternate;
+    }
+
+    body::before {
+      background: rgba(83, 225, 255, 0.28);
+      top: -70px;
+      right: -60px;
+    }
+
+    body::after {
+      background: rgba(124, 255, 181, 0.24);
+      bottom: -110px;
+      left: -80px;
+      animation-delay: 1.5s;
+    }
+
+    @keyframes drift {
+      from { transform: translateY(-8px); }
+      to { transform: translateY(8px); }
+    }
+
+    .timer-card {
+      width: min(430px, 100%);
+      background: var(--glass);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 28px;
+      backdrop-filter: blur(15px);
+      box-shadow: var(--shadow);
+      padding: 30px 28px;
+      text-align: center;
+    }
+
+    .title {
+      font-size: 0.92rem;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      color: var(--muted);
+      margin-bottom: 18px;
+    }
+
+    .ring {
+      width: min(290px, 78vw);
+      aspect-ratio: 1;
+      margin: 0 auto 24px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      background: conic-gradient(var(--accent) var(--progress), rgba(255, 255, 255, 0.15) 0deg);
+      transition: background 0.25s ease;
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+    }
+
+    .ring::before {
+      content: "";
+      width: calc(100% - 28px);
+      height: calc(100% - 28px);
+      border-radius: 50%;
+      background: radial-gradient(circle at 20% 10%, rgba(255, 255, 255, 0.16), rgba(0, 0, 0, 0.26));
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      position: absolute;
+    }
+
+    .time {
+      position: relative;
+      z-index: 1;
+      font-size: clamp(3rem, 9vw, 4.2rem);
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      font-variant-numeric: tabular-nums;
+      text-shadow: 0 8px 35px rgba(0, 0, 0, 0.25);
+    }
+
+    .status {
+      margin-bottom: 18px;
+      min-height: 1.2em;
+      color: var(--muted);
+      font-size: 0.95rem;
+      letter-spacing: 0.02em;
+    }
+
+    .controls {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    button {
+      border: 0;
+      border-radius: 14px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      padding: 12px 18px;
+      cursor: pointer;
+      transition: transform 0.15s ease, filter 0.2s ease, box-shadow 0.2s ease;
+      min-width: 96px;
+    }
+
+    button:hover {
+      transform: translateY(-2px);
+      filter: brightness(1.06);
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.22);
+    }
+
+    button:active {
+      transform: translateY(0);
+    }
+
+    .start {
+      background: linear-gradient(135deg, var(--accent), #57d9ff);
+      color: #021723;
+    }
+
+    .pause {
+      background: linear-gradient(135deg, #ffd16f, #ffb947);
+      color: #2c1a00;
+    }
+
+    .reset {
+      background: linear-gradient(135deg, var(--danger), #ff5674);
+      color: #2d0410;
+    }
+
+    @media (max-width: 480px) {
+      .timer-card {
+        padding: 24px 18px;
+        border-radius: 22px;
+      }
+
+      button {
+        flex: 1;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="timer-card" aria-label="Pomodoro timer">
+    <p class="title">Pomodoro Focus Timer</p>
+
+    <section class="ring" id="progressRing" aria-live="polite">
+      <h1 class="time" id="timeDisplay">25:00</h1>
+    </section>
+
+    <p class="status" id="statusLabel">Prêt à démarrer</p>
+
+    <div class="controls">
+      <button class="start" id="startBtn" type="button">Start</button>
+      <button class="pause" id="pauseBtn" type="button">Pause</button>
+      <button class="reset" id="resetBtn" type="button">Reset</button>
+    </div>
+  </main>
+
+  <script>
+    const INITIAL_SECONDS = 25 * 60;
+    let remainingSeconds = INITIAL_SECONDS;
+    let timerId = null;
+
+    const timeDisplay = document.getElementById("timeDisplay");
+    const statusLabel = document.getElementById("statusLabel");
+    const progressRing = document.getElementById("progressRing");
+
+    const pad = (value) => String(value).padStart(2, "0");
+
+    function renderTime() {
+      const minutes = Math.floor(remainingSeconds / 60);
+      const seconds = remainingSeconds % 60;
+      timeDisplay.textContent = `${pad(minutes)}:${pad(seconds)}`;
+
+      const elapsedRatio = (INITIAL_SECONDS - remainingSeconds) / INITIAL_SECONDS;
+      const angle = Math.min(360, Math.max(0, elapsedRatio * 360));
+      progressRing.style.setProperty("--progress", `${angle}deg`);
+
+      document.title = `Pomodoro ${pad(minutes)}:${pad(seconds)}`;
+    }
+
+    function stopTimer() {
+      if (timerId) {
+        clearInterval(timerId);
+        timerId = null;
+      }
+    }
+
+    function playEndSound() {
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContextClass) {
+        return;
+      }
+
+      const audioContext = new AudioContextClass();
+      const now = audioContext.currentTime;
+
+      [0, 0.3, 0.6].forEach((offset, i) => {
+        const oscillator = audioContext.createOscillator();
+        const gain = audioContext.createGain();
+
+        oscillator.type = "sine";
+        oscillator.frequency.value = i % 2 === 0 ? 880 : 660;
+
+        gain.gain.setValueAtTime(0.0001, now + offset);
+        gain.gain.exponentialRampToValueAtTime(0.25, now + offset + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + offset + 0.22);
+
+        oscillator.connect(gain);
+        gain.connect(audioContext.destination);
+
+        oscillator.start(now + offset);
+        oscillator.stop(now + offset + 0.24);
+      });
+    }
+
+    function onTimerComplete() {
+      statusLabel.textContent = "Session terminée";
+      playEndSound();
+    }
+
+    function startTimer() {
+      if (timerId || remainingSeconds <= 0) {
+        return;
+      }
+
+      statusLabel.textContent = "En cours...";
+
+      timerId = setInterval(() => {
+        remainingSeconds -= 1;
+        renderTime();
+
+        if (remainingSeconds <= 0) {
+          remainingSeconds = 0;
+          renderTime();
+          stopTimer();
+          onTimerComplete();
+        }
+      }, 1000);
+    }
+
+    function pauseTimer() {
+      if (!timerId) {
+        return;
+      }
+      stopTimer();
+      statusLabel.textContent = "En pause";
+    }
+
+    function resetTimer() {
+      stopTimer();
+      remainingSeconds = INITIAL_SECONDS;
+      statusLabel.textContent = "Prêt à démarrer";
+      renderTime();
+    }
+
+    document.getElementById("startBtn").addEventListener("click", startTimer);
+    document.getElementById("pauseBtn").addEventListener("click", pauseTimer);
+    document.getElementById("resetBtn").addEventListener("click", resetTimer);
+
+    renderTime();
+  </script>
+</body>
+</html>
